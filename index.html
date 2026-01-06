@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>Giao Thừa Pháo Hoa</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+        background: black;
+        font-family: "Segoe UI", sans-serif;
+      }
+      canvas {
+        position: fixed;
+        top: 0;
+        left: 0;
+      }
+
+      .text {
+        position: fixed;
+        top: 50%;
+        width: 100%;
+        text-align: center;
+
+        font-size: 5.5vw;
+        font-weight: 700;
+        color: #ffe8a3;
+
+        opacity: 0;
+        transform: translateY(40px) scale(0.96);
+
+        transition: opacity 1.8s ease,
+          transform 1.8s cubic-bezier(0.19, 1, 0.22, 1);
+
+        text-shadow: 0 0 6px rgba(255, 215, 0, 0.5),
+          0 0 14px rgba(255, 160, 60, 0.35);
+      }
+
+      .show {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+
+      .show {
+        opacity: 1;
+        transform: scale(1);
+        animation: shake 0.4s infinite alternate;
+      }
+      @keyframes shake {
+        from {
+          transform: scale(1) translateX(-1px);
+        }
+        to {
+          transform: scale(1) translateX(1px);
+        }
+      }
+      #countdown {
+        position: fixed;
+        top: 40%;
+        width: 100%;
+        text-align: center;
+        font-size: 16vw;
+        color: red;
+        font-weight: 900;
+      }
+      #tap {
+        position: fixed;
+        bottom: 8%;
+        width: 100%;
+        text-align: center;
+        color: white;
+        font-size: 4vw;
+        opacity: 0.9;
+        animation: pulse 1.5s infinite;
+      }
+      @keyframes pulse {
+        0% {
+          opacity: 0.3;
+        }
+        50% {
+          opacity: 1;
+        }
+        100% {
+          opacity: 0.3;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="c"></canvas>
+    <div id="countdown"></div>
+    <div id="tap">CHẠM VÀO MÀN HÌNH ĐỂ BẬT NHẠC 🎶</div>
+
+    <div id="t1" class="text">CHÚC MỪNG NĂM MỚI</div>
+    <div id="t2" class="text">AN KHANG THỊNH VƯỢNG</div>
+    <div id="t3" class="text">CUNG HỈ PHÁT TÀI</div>
+
+    <audio id="music" loop>
+      <source src="tet-music.mp3" type="audio/mpeg" />
+    </audio>
+
+    <script>
+      const c = document.getElementById("c"),
+        ctx = c.getContext("2d");
+      function resize() {
+        c.width = innerWidth;
+        c.height = innerHeight;
+      }
+      resize();
+      onresize = resize;
+
+      let fw = [],
+        pt = [];
+      class F {
+        constructor() {
+          this.x = Math.random() * c.width;
+          this.y = c.height;
+          this.ty = (Math.random() * c.height) / 2;
+          this.col = `hsl(${Math.random() * 360},100%,60%)`;
+        }
+        u() {
+          this.y -= 6;
+          if (this.y <= this.ty) {
+            ex(this.x, this.y, this.col);
+            return false;
+          }
+          return true;
+        }
+        d() {
+          ctx.fillStyle = this.col;
+          ctx.fillRect(this.x, this.y, 3, 12);
+        }
+      }
+      class P {
+        constructor(x, y, col) {
+          this.x = x;
+          this.y = y;
+          this.col = col;
+          this.vx = (Math.random() - 0.5) * 8;
+          this.vy = (Math.random() - 0.5) * 8;
+          this.l = 80;
+        }
+        u() {
+          this.x += this.vx;
+          this.y += this.vy;
+          this.l--;
+        }
+        d() {
+          ctx.fillStyle = this.col;
+          ctx.beginPath();
+          ctx.arc(this.x, this.y, 2, 0, 7);
+          ctx.fill();
+        }
+      }
+      function ex(x, y, c) {
+        for (let i = 0; i < 80; i++) pt.push(new P(x, y, c));
+      }
+      function loop() {
+        ctx.fillStyle = "rgba(0,0,0,0.2)";
+        ctx.fillRect(0, 0, c.width, c.height);
+        if (Math.random() < 0.1) fw.push(new F());
+        fw = fw.filter((f) => {
+          f.d();
+          return f.u();
+        });
+        pt = pt.filter((p) => {
+          p.u();
+          p.d();
+          return p.l > 0;
+        });
+        requestAnimationFrame(loop);
+      }
+      loop();
+
+      const cd = document.getElementById("countdown");
+      let n = 5;
+      let timer = setInterval(() => {
+        cd.innerText = n;
+        n--;
+        if (n < 0) {
+          clearInterval(timer);
+          cd.remove();
+          startText();
+        }
+      }, 1000);
+
+      const texts = [t1, t2, t3];
+      let i = 0;
+      function startText() {
+        function show() {
+          texts.forEach((t) => t.classList.remove("show"));
+          texts[i].classList.add("show");
+          setTimeout(() => {
+            texts[i].classList.remove("show");
+            i = (i + 1) % texts.length;
+            setTimeout(show, 800);
+          }, 5000);
+        }
+        show();
+      }
+
+      document.body.addEventListener(
+        "click",
+        () => {
+          const m = document.getElementById("music");
+          m.volume = 0.8;
+          m.play();
+          document.getElementById("tap").style.display = "none";
+        },
+        { once: true }
+      );
+    </script>
+  </body>
+</html>
